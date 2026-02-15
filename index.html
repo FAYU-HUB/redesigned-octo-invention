@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>403 Forbidden</title>
+    <style>
+        /* Style Klasik */
+        body { background: white; color: black; font-family: monospace; padding: 20px; }
+        #upload-section { display: none; margin-top: 50px; border-top: 1px solid #ccc; padding-top: 20px; }
+        textarea { width: 100%; height: 300px; margin-top: 10px; font-family: monospace; }
+        button { background: black; color: white; border: none; padding: 10px 20px; cursor: pointer; margin-top: 10px; }
+        .success { color: green; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="home-section">
+        Access Denied
+    </div>
+
+    <div id="upload-section">
+        <h2>Script Uploader</h2>
+        <p>Gunakan personal access token GitHub untuk menyimpan script secara otomatis.</p>
+        <input type="password" id="token" placeholder="GitHub Token"><br>
+        <textarea id="scriptInput" placeholder="Paste Script Lua di sini..."></textarea><br>
+        <button onclick="uploadToGist()">UPLOAD KE GITHUB</button>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        // Fungsi untuk cek apakah user mau buka tab upload
+        function checkHash() {
+            if (window.location.hash === "#upload") {
+                document.getElementById("upload-section").style.display = "block";
+                document.getElementById("home-section").style.display = "none";
+            } else {
+                document.getElementById("upload-section").style.display = "none";
+                document.getElementById("home-section").style.display = "block";
+            }
+        }
+
+        window.onhashchange = checkHash;
+        checkHash();
+
+        // Fungsi Upload menggunakan API GitHub Gist
+        async function uploadToGist() {
+            const token = document.getElementById("token").value;
+            const content = document.getElementById("scriptInput").value;
+            const status = document.getElementById("status");
+
+            if (!token || !content) {
+                alert("Isi token dan scriptnya dulu!");
+                return;
+            }
+
+            status.innerText = "Uploading...";
+
+            const response = await fetch("https://api.github.com/gists", {
+                method: "POST",
+                headers: {
+                    "Authorization": `token ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    description: "Roblox Script",
+                    public: false,
+                    files: {
+                        "script.lua": { content: content }
+                    }
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const rawUrl = data.files["script.lua"].raw_url;
+                status.innerHTML = `<span class="success">Berhasil!</span><br>Link Raw untuk Roblox:<br><input type="text" value="${rawUrl}" style="width:100%" readonly>`;
+            } else {
+                status.innerText = "Gagal upload. Cek Token GitHub kamu.";
+            }
+        }
+    </script>
+</body>
+</html>
